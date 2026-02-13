@@ -1,0 +1,85 @@
+@echo off
+setlocal enabledelayedexpansion
+ 
+echo ==== DEBUG: Starting Script ====
+ 
+set CURR_ORG="Renew Power"
+set NEW_ORG="Renew"
+ 
+echo DEBUG: CURR_ORG=%CURR_ORG%
+echo DEBUG: NEW_ORG=%NEW_ORG%
+ 
+set NS_BRANDING_FILE_NAME=nsbranding.json
+ 
+REM Detect mode
+set multiUserMode="unknown"
+ 
+echo DEBUG: Checking install mode...
+ 
+if exist "%PROGRAMDATA%\netskope\stagent\dps.json" (
+    echo DEBUG: Multi-user indicator found
+    set multiUserMode="true"
+) else if exist "%PROGRAMDATA%\netskope\stagent\%NS_BRANDING_FILE_NAME%" (
+    echo DEBUG: Single-user indicator found
+    set multiUserMode="false"
+)
+ 
+echo DEBUG: multiUserMode=%multiUserMode%
+ 
+if %multiUserMode% == "unknown" (
+    echo ERROR: Unable to determine Single-User/Multi-User Mode
+    pause
+    exit /B 1
+)
+ 
+REM Set working directory
+echo DEBUG: Determining working dir...
+ 
+if %multiUserMode% == "false" (
+    set working_dir="%PROGRAMDATA%\Netskope\STAgent"
+) else if %multiUserMode% == "true" (
+    set working_dir="%APPDATA%\Netskope\STAgent"
+) else (
+    echo ERROR: Invalid mode value: %multiUserMode%
+    pause
+    exit /B 1
+)
+ 
+echo DEBUG: working_dir=%working_dir%
+ 
+REM Update JSON
+echo DEBUG: Checking branding file...
+ 
+(
+    echo STAgent User Directory %working_dir%
+    cd %working_dir% || (
+        echo ERROR: Could not CD into %working_dir%
+        pause
+        exit /B 1
+    )
+ 
+    if exist "%NS_BRANDING_FILE_NAME%" (
+        echo DEBUG: Branding file found, processing...
+        set content=
+        for /F "tokens=*" %%A in (%NS_BRANDING_FILE_NAME%) do (
+            set "line=%%A"
+            echo DEBUG: Original Line: !line!
+            set "line=!line:%CURR_ORG%=%NEW_ORG%!"
+            echo DEBUG: Replaced Line: !line!
+ 
+            set content=!content! !line!
+        )
+ 
+        echo DEBUG: Writing updated file...
+        echo !content! > %NS_BRANDING_FILE_NAME%
+        echo SUCCESS: %NS_BRANDING_FILE_NAME% updated
+    ) else (
+        echo ERROR: %NS_BRANDING_FILE_NAME% not found in %working_dir%
+        pause
+        exit /B 1
+    )
+)
+ 
+echo ==== DEBUG: Script Completed ====
+pause
+exit /B 0 remove debug not change anything
